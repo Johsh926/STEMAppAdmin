@@ -24,6 +24,7 @@ const ALL_TABS = [
   { id: "settings",  label: "Settings",  icon: "⚙️", component: Settings,  roles: ["admin"] },
 ];
 
+
 export default function Homepage() {
   const { currentUser, userRole } = useAuth();
   const navigate = useNavigate();
