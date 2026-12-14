@@ -1,26 +1,30 @@
 import { useState, useEffect } from "react";
 import { collection, getDocs, deleteDoc, doc, updateDoc } from "firebase/firestore";
-import { db, auth } from "../../firebase/firebase";
-import { sendPasswordResetEmail } from "firebase/auth";
+import { db } from "../../firebase/firebase";
 import { useAuth } from "../../contexts/authContext";
 import { logAction } from "../../firebase/logs";
 import Table from "../../components/Table";
 import Badge from "../../components/Badge";
 import styles from "./Pages.module.css";
 
-
-
 function getJoinedDate(user) {
   const candidates = [user.createdAt, user.created_at, user.joinedAt, user.dateJoined, user.registeredAt, user.timestamp];
   for (const value of candidates) {
     let date = null;
-    if (value?.toDate) date = value.toDate(); // Firestore Timestamp
+    if (value?.toDate) date = value.toDate();
     else if (value instanceof Date) date = value;
     else if (typeof value === "number") date = new Date(value);
     else if (typeof value === "string" && value.trim()) date = new Date(value);
-    if (date && !Number.isNaN(date.getTime())) return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    if (date && !Number.isNaN(date.getTime())) {
+      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
   }
-  return "—"; // Don't invent a date when the database has no join/creation timestamp.
+  return "—";
+}
+
+function formatDifficulty(value) {
+  if (!value || typeof value !== "string") return "—";
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
 export default function Users() {
@@ -32,8 +36,18 @@ export default function Users() {
   const [filter, setFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [busyUserKey, setBusyUserKey] = useState(null);
+  const [selectedStatsUser, setSelectedStatsUser] = useState(null);
 
   useEffect(() => { fetchAllUsers(); }, []);
+
+  useEffect(() => {
+    if (!selectedStatsUser) return;
+    function handleKeyDown(e) {
+      if (e.key === "Escape") setSelectedStatsUser(null);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedStatsUser]);
 
   async function fetchAllUsers() {
     setLoading(true);
@@ -52,26 +66,43 @@ export default function Users() {
         if (data.uid) uidToUsername[data.uid] = d.id;
       });
 
-      const uidToHighestLevel = {};
+      const uidToStats = {};
       leaderboardSnap.docs.forEach(d => {
         const data = d.data();
-        if (data.uid) uidToHighestLevel[data.uid] = data.HighestLevel ?? 0;
+        const targetUid = data.uid || d.id;
+        if (targetUid) {
+          uidToStats[targetUid] = {
+            coins: data.Coins ?? 0,
+            displayLevel: data.DisplayLevel ?? null,
+            highestLevel: data.HighestLevel ?? 0,
+            highestDifficulty: data.HighestDifficulty ?? null,
+            highestDifficultyRank: data.HighestDifficultyRank ?? null,
+            progressRank: data.ProgressRank ?? null,
+          };
+        }
       });
 
       const combinedUsers = [
-        ...usersSnap.docs.map(d => ({
-          id: d.id, col: "users", role: "Student",
-          ...d.data(),
-          username: uidToUsername[d.id] || "—",
-          highestLevel: uidToHighestLevel[d.id] ?? 0,
-        })),
+        ...usersSnap.docs.map(d => {
+          const stats = uidToStats[d.id] || null;
+          return {
+            id: d.id,
+            col: "users",
+            role: "Student",
+            ...d.data(),
+            username: uidToUsername[d.id] || "—",
+            highestLevel: stats?.highestLevel ?? 0,
+            stats,
+          };
+        }),
         ...teachersSnap.docs.map(d => ({ id: d.id, col: "teacheraccounts", role: "Teacher", ...d.data() })),
         ...adminsSnap.docs.map(d => ({ id: d.id, col: "adminaccounts", role: "Admin", ...d.data() })),
       ];
 
-      const uniqueUsers = Array.from(new Map(combinedUsers.filter(u => u.email || u.admin_email).map(item => [item.email || item.admin_email, item])).values());
+      const uniqueUsers = Array.from(
+        new Map(combinedUsers.filter(u => u.email || u.admin_email).map(item => [item.email || item.admin_email, item])).values()
+      );
       setAllUsers(uniqueUsers);
-
     } catch (err) {
       console.error("Failed to fetch users:", err);
     } finally {
@@ -125,13 +156,30 @@ export default function Users() {
   function roleBadgeColor(role) {
     if (role === "Teacher") return "purple";
     if (role === "Admin") return "blue";
-    return "yellow"; // Student: warm gold/yellow badge
+    return "yellow";
   }
+
+  const statItems = selectedStatsUser?.stats
+    ? [
+        { label: "Highest Level", value: selectedStatsUser.stats.highestLevel ?? "—" },
+        { label: "Display Level", value: selectedStatsUser.stats.displayLevel ?? "—" },
+        { label: "Coins", value: Number(selectedStatsUser.stats.coins ?? 0).toLocaleString() },
+        { label: "Highest Difficulty", value: formatDifficulty(selectedStatsUser.stats.highestDifficulty) },
+        {
+          label: "Difficulty Rank",
+          value: selectedStatsUser.stats.highestDifficultyRank != null ? `#${selectedStatsUser.stats.highestDifficultyRank}` : "—",
+        },
+        {
+          label: "Progress Rank",
+          value: selectedStatsUser.stats.progressRank != null ? `#${selectedStatsUser.stats.progressRank}` : "—",
+        },
+      ]
+    : [];
 
   return (
     <div className={styles.page}>
-      <div className={styles.filterRow} style={{ justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+      <div className={`${styles.filterRow} ${styles.usersFilterRow}`}>
+        <div className={styles.filterButtons}>
           {["all", "student", "teacher", "admin"].map(f => (
             <button
               key={f}
@@ -145,7 +193,7 @@ export default function Users() {
             </button>
           ))}
         </div>
-        <div className={styles.searchRow} style={{ width: "auto" }}>
+        <div className={`${styles.searchRow} ${styles.usersSearchRow}`}>
           <input
             type="text"
             className={styles.searchBox}
@@ -175,11 +223,20 @@ export default function Users() {
                 {u.status ? u.status.charAt(0).toUpperCase() + u.status.slice(1) : "Active"}
               </Badge>
             </td>
-            <td className={styles.muted} style={{ textAlign: "center", whiteSpace: "nowrap" }}>
+            <td className={`${styles.muted} ${styles.joinedCell}`}>
               {getJoinedDate(u)}
             </td>
             <td className={styles.actionsCell}>
               <div className={styles.actions}>
+                {u.role === "Student" && (
+                  <button
+                    type="button"
+                    className={`${styles.rowBtn} ${styles.rowBtnStats}`}
+                    onClick={() => setSelectedStatsUser(u)}
+                  >
+                    Stats
+                  </button>
+                )}
                 {(u.status || "active").toLowerCase() === "inactive" ? (
                   <button type="button" className={`${styles.rowBtn} ${styles.rowBtnActivate}`} disabled={busyUserKey === `${u.col}/${u.id}`} onClick={() => handleToggleStatus(u)}>
                     {busyUserKey === `${u.col}/${u.id}` ? "Saving..." : "Activate"}
@@ -197,6 +254,59 @@ export default function Users() {
           </tr>
         ))}
       </Table>
+
+      {selectedStatsUser && (
+        <div className={styles.modalBackdrop} onClick={() => setSelectedStatsUser(null)}>
+          <div
+            className={styles.modalCard}
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <div>
+                <h3 className={styles.modalTitle}>
+                  {selectedStatsUser.username !== "—" ? selectedStatsUser.username : "Student Stats"}
+                </h3>
+                <p className={styles.modalSubtitle}>{selectedStatsUser.email || "—"}</p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseBtn}
+                onClick={() => setSelectedStatsUser(null)}
+                aria-label="Close stats modal"
+              >
+                ×
+              </button>
+            </div>
+
+            {selectedStatsUser.stats ? (
+              <div className={styles.playerStatsGrid}>
+                {statItems.map((item) => (
+                  <div key={item.label} className={styles.playerStatItem}>
+                    <div className={styles.playerStatLabel}>{item.label}</div>
+                    <div className={styles.playerStatValue}>{item.value}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyStatsBox}>
+                No leaderboard stats recorded for this student yet.
+              </div>
+            )}
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.rowBtn}
+                onClick={() => setSelectedStatsUser(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

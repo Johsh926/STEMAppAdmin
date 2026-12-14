@@ -13,7 +13,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: nowrap;
-  background: #f9d85b;
+  background: #B8D9A6;
   border: 0;
   border-bottom: 2px solid #8b7952;
   font-family: 'Inter', sans-serif;
@@ -24,13 +24,11 @@
 .navLogoIcon { font-size: 16px; }
 
 .navLogoText {
-  font-family: 'Press Start 2P', monospace;
-  font-size: 12px;
-  line-height: 1.8;
-  color: #55b85b;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: 1px 0 #8a6a2b, -1px 0 #8a6a2b, 0 1px #8a6a2b, 0 -1px #8a6a2b;
+  font-family: 'Lilita One', cursive;
+  font-weight: 400;
+  font-size: 40px; 
+  color: #2e1f14;
+  -webkit-text-stroke: 0;
 }
 
 /* DESKTOP SIDEBAR */

@@ -157,6 +157,16 @@
   min-width: 0;
 }
 
+.usersFilterRow {
+  justify-content: space-between;
+}
+
+.filterButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .filterBtn {
   display: inline-flex;
   align-items: center;
@@ -232,6 +242,10 @@
   width: 100%;
 }
 
+.usersSearchRow {
+  width: auto;
+}
+
 .searchBox {
   box-sizing: border-box;
   width: min(100%, 280px);
@@ -298,6 +312,11 @@
   white-space: nowrap;
 }
 
+.joinedCell {
+  text-align: center;
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -308,7 +327,7 @@
 
 .actionsCell {
   text-align: center;
-  min-width: 150px;
+  min-width: 205px;
 }
 
 .rowBtn {
@@ -330,6 +349,18 @@
 .rowBtn:disabled {
   opacity: 0.65;
   cursor: wait;
+}
+
+.rowBtnStats {
+  border-color: #bfd7f8;
+  background: #eaf3fe;
+  color: #1e56a0;
+}
+
+.rowBtnStats:hover {
+  border-color: #8ab8f2;
+  background: #d8e9fd;
+  color: #164380;
 }
 
 .rowBtnActivate {
@@ -389,6 +420,113 @@
 .actionBtn:disabled {
   opacity: .6;
   cursor: not-allowed;
+}
+
+/* Player Stats Modal */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(40 37 31 / 45%);
+}
+
+.modalCard {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  border: 1px solid #eee4d1;
+  border-radius: 10px;
+  background: #fffefa;
+  box-shadow: 0 20px 35px -10px rgb(40 37 31 / 22%);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f0e8da;
+}
+
+.modalTitle {
+  margin: 0;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.modalSubtitle {
+  margin: 4px 0 0;
+  color: #81796c;
+  font-size: 12px;
+}
+
+.modalCloseBtn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e6dcc7;
+  border-radius: 6px;
+  background: #fffdf8;
+  color: #625b4e;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.modalCloseBtn:hover {
+  border-color: #d5b95f;
+  background: #fff4ce;
+}
+
+.playerStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.playerStatItem {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #eee4d1;
+  border-radius: 8px;
+  background: #fffdf8;
+}
+
+.playerStatLabel {
+  margin-bottom: 6px;
+  color: #c9a638;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.playerStatValue {
+  color: #171717;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.emptyStatsBox {
+  padding: 24px 16px;
+  border: 1px dashed #e6dcc7;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #81796c;
+  font-size: 13px;
+  text-align: center;
 }
 
 /* Inputs and forms */
@@ -744,36 +882,6 @@
   text-align: center;
 }
 
-
-.fileInputWrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  border: 1px solid #e6dcc7;
-  border-radius: 8px;
-  background: #fffefa;
-  color: #50b653;
-  font: 500 13px 'Inter', sans-serif;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.fileInputWrapper:hover {
-  background: #f4fbf4;
-  border-color: #50b653;
-}
-
-.fileInputHidden {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .progressBar {
   height: 6px;
   margin-top: 6px;
@@ -832,207 +940,6 @@
   font-size: 11px;
   white-space: nowrap;
 }
-
-/* Responsive */
-@media (min-width: 1025px) and (max-width: 1200px) {
-  .statsGrid,
-  .guideGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .main {
-    padding: 30px 22px;
-  }
-
-  .statsGrid,
-  .settingsGrid,
-  .accountSection,
-  .guideGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .questionCell {
-    max-width: 220px;
-  }
-}
-
-@media (min-width: 481px) and (max-width: 768px) {
-  .main {
-    padding: 24px 18px;
-  }
-
-  .pageTitleText {
-    font-size: 21px;
-  }
-
-  .statsGrid,
-  .settingsGrid,
-  .accountSection,
-  .guideGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .questionCell {
-    max-width: 180px;
-  }
-
-  .accountCard,
-  .settingCard,
-  .guideCard {
-    padding: 16px;
-  }
-
-  .tableWrap table {
-    min-width: 650px;
-  }
-}
-
-@media (max-width: 480px) {
-  .main {
-    padding: 20px 14px;
-  }
-
-  .pageHeader {
-    margin-bottom: 18px;
-  }
-
-  .pageTitleText {
-    font-size: 20px;
-  }
-
-  .pageTitleSub {
-    font-size: 12px;
-  }
-
-  .statsGrid,
-  .settingsGrid,
-  .accountSection,
-  .guideGrid,
-  .twoCol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .filterRow {
-    align-items: stretch;
-    gap: 7px;
-  }
-
-  .filterBtn {
-    padding: 7px 10px;
-    font-size: 11px;
-  }
-
-  .filterSelect {
-    width: 100%;
-  }
-
-  .searchRow {
-    justify-content: stretch;
-  }
-
-  .searchBox {
-    width: 100%;
-  }
-
-  .actionBtn {
-    max-width: 100%;
-    white-space: normal;
-  }
-
-  .modalActions {
-    flex-direction: column-reverse;
-  }
-
-  .modalActions > * {
-    width: 100%;
-  }
-
-  .accountCard,
-  .settingCard,
-  .guideCard,
-  .sectionEditor {
-    padding: 14px;
-  }
-
-  .questionCell {
-    max-width: 140px;
-  }
-
-  .guideView {
-    max-height: 55vh;
-  }
-
-  .topicManageChip {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .topicManageDate {
-    white-space: normal;
-  }
-
-  .tableWrap table {
-    min-width: 620px;
-  }
-}
-
-@media (max-width: 360px) {
-  .main {
-    padding: 16px 11px;
-  }
-
-  .pageTitleText {
-    font-size: 18px;
-  }
-
-  .statsGrid,
-  .settingsGrid,
-  .accountSection,
-  .guideGrid,
-  .twoCol {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .filterRow {
-    gap: 6px;
-  }
-
-  .filterBtn {
-    padding: 6px 8px;
-    font-size: 10px;
-  }
-
-  .accountCard,
-  .settingCard,
-  .guideCard,
-  .sectionEditor {
-    padding: 12px;
-  }
-
-  .questionCell {
-    max-width: 110px;
-  }
-
-  .guideCardTop,
-  .sectionEditorHeader {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
-  }
-}
-
 
 .page {
   display: flex;
@@ -1106,13 +1013,216 @@
   line-height: 1.5;
 }
 
+/* Responsive */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .statsGrid,
+  .guideGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .main {
+    padding: 30px 22px;
+  }
+
+  .statsGrid,
+  .settingsGrid,
+  .accountSection,
+  .guideGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .questionCell {
+    max-width: 220px;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 768px) {
+  .main {
+    padding: 24px 18px;
+  }
+
+  .pageTitleText {
+    font-size: 21px;
+  }
+
+  .statsGrid,
+  .settingsGrid,
+  .accountSection,
+  .guideGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .questionCell {
+    max-width: 180px;
+  }
+
+  .accountCard,
+  .settingCard,
+  .guideCard {
+    padding: 16px;
+  }
+
+  .tableWrap table {
+    min-width: 650px;
+  }
+}
+
 @media (max-width: 480px) {
+  .main {
+    padding: 20px 14px;
+  }
+
+  .pageHeader {
+    margin-bottom: 18px;
+  }
+
+  .pageTitleText,
   .sectionTitle {
     font-size: 20px;
+  }
+
+  .pageTitleSub {
+    font-size: 12px;
+  }
+
+  .statsGrid,
+  .settingsGrid,
+  .accountSection,
+  .guideGrid,
+  .twoCol,
+  .playerStatsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .filterRow {
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .filterBtn {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .filterSelect {
+    width: 100%;
+  }
+
+  .searchRow,
+  .usersSearchRow {
+    justify-content: stretch;
+    width: 100%;
+  }
+
+  .searchBox {
+    width: 100%;
+  }
+
+  .actionBtn {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .modalCard {
+    padding: 18px;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .modalActions > * {
+    width: 100%;
+  }
+
+  .accountCard,
+  .settingCard,
+  .guideCard,
+  .sectionEditor {
+    padding: 14px;
+  }
+
+  .questionCell {
+    max-width: 140px;
+  }
+
+  .guideView {
+    max-height: 55vh;
+  }
+
+  .topicManageChip {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .topicManageDate {
+    white-space: normal;
   }
 
   .fileInputWrapper {
     min-height: 60px;
     padding: 14px 10px;
+  }
+
+  .tableWrap table {
+    min-width: 620px;
+  }
+}
+
+@media (max-width: 360px) {
+  .main {
+    padding: 16px 11px;
+  }
+
+  .pageTitleText {
+    font-size: 18px;
+  }
+
+  .statsGrid,
+  .settingsGrid,
+  .accountSection,
+  .guideGrid,
+  .twoCol,
+  .playerStatsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filterRow {
+    gap: 6px;
+  }
+
+  .filterBtn {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .accountCard,
+  .settingCard,
+  .guideCard,
+  .sectionEditor {
+    padding: 12px;
+  }
+
+  .questionCell {
+    max-width: 110px;
+  }
+
+  .guideCardTop,
+  .sectionEditorHeader {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
   }
 }
