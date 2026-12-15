@@ -110,8 +110,7 @@ const AdminLogin = () => {
       {/* Top Brand Bar */}
       <div className={styles.topBar}>
         <div className={styles.brand}>
-          <span className={styles.brandTitle}>STEMAPP</span>
-          <span className={styles.brandSubtitle}>CALCULUS</span>
+          <span className={styles.brandTitle}>CalKulit</span> 
         </div>
       </div>
 
@@ -119,7 +118,7 @@ const AdminLogin = () => {
         <div className={styles.card}>
           <div className={styles.header}>
             <div className={styles.logoWrap}>
-              <img src="/Stemapp.jpg" alt="Logo" className={styles.logoImg} />
+              <img src="/cal.png" alt="Logo" className={styles.logoImg} />
             </div>
             <h1 className={styles.title}>ADMIN PORTAL</h1>
           </div>

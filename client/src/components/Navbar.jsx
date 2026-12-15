@@ -13,7 +13,7 @@ export default function Navbar({ tabs, activeTab, onTabChange, userEmail, onSign
     <header className={styles.nav}>
       <div className={styles.navLeft}>
         <div className={styles.navLogo}>
-          <span className={styles.navLogoText}>Admin Portal</span>
+          <span className={styles.navLogoText}>CalKulit</span>
         </div>
 
         <nav className={styles.navTabs}>
