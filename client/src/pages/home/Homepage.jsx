@@ -18,7 +18,7 @@ import styles from "./Homepage.module.css";
 const ALL_TABS = [
   { id: "overview",  label: "Overview",  icon: "🏠", component: Overview,  roles: ["admin"] },
   { id: "users",     label: "Users",     icon: "👥", component: Users,     roles: ["admin"] },
-  { id: "stats",     label: "Stats",     icon: "📊", component: Stats,     roles: ["admin", "teacher"] },
+  { id: "stats",     label: "Stats",     icon: "📊", component: Stats,     roles: ["admin"] },
   { id: "questions", label: "Questions", icon: "📋", component: Questions, roles: ["admin", "teacher"] },
   { id: "guides",    label: "Guides",    icon: "📖", component: Guides,    roles: ["admin", "teacher"] },
   { id: "logs",      label: "Logs",      icon: "🧾", component: Logs,      roles: ["admin"] },
