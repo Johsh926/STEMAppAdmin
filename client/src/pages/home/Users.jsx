@@ -1,14 +1,19 @@
-import { useState, useEffect } from "react";
-import { collection, getDocs, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { useState, useEffect, useCallback } from "react";
+import { collection, getDocs } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
-import { useAuth } from "../../contexts/authContext";
-import { logAction } from "../../firebase/logs";
 import Table from "../../components/Table";
 import Badge from "../../components/Badge";
 import styles from "./Pages.module.css";
 
 function getJoinedDate(user) {
-  const candidates = [user.createdAt, user.created_at, user.joinedAt, user.dateJoined, user.registeredAt, user.timestamp];
+  const candidates = [
+    user.createdAt,
+    user.created_at,
+    user.joinedAt,
+    user.dateJoined,
+    user.registeredAt,
+    user.timestamp,
+  ];
   for (const value of candidates) {
     let date = null;
     if (value?.toDate) date = value.toDate();
@@ -16,140 +21,117 @@ function getJoinedDate(user) {
     else if (typeof value === "number") date = new Date(value);
     else if (typeof value === "string" && value.trim()) date = new Date(value);
     if (date && !Number.isNaN(date.getTime())) {
-      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
     }
   }
   return "—";
 }
 
-function formatDifficulty(value) {
-  if (!value || typeof value !== "string") return "—";
-  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
-}
-
 export default function Users() {
-  const { currentUser, userRole } = useAuth();
-  const actor = { uid: currentUser?.uid, email: currentUser?.email, role: userRole };
-
   const [allUsers, setAllUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [filter, setFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [busyUserKey, setBusyUserKey] = useState(null);
-  const [selectedStatsUser, setSelectedStatsUser] = useState(null);
 
-  useEffect(() => { fetchAllUsers(); }, []);
-
-  useEffect(() => {
-    if (!selectedStatsUser) return;
-    function handleKeyDown(e) {
-      if (e.key === "Escape") setSelectedStatsUser(null);
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedStatsUser]);
-
-  async function fetchAllUsers() {
+  const fetchAllUsers = useCallback(async () => {
     setLoading(true);
+    setErrorMsg("");
     try {
-      const [usersSnap, teachersSnap, adminsSnap, usernamesSnap, leaderboardSnap] = await Promise.all([
-        getDocs(collection(db, "users")),
-        getDocs(collection(db, "teacheraccounts")),
-        getDocs(collection(db, "adminaccounts")),
-        getDocs(collection(db, "usernames")),
-        getDocs(collection(db, "leaderboard")),
-      ]);
+      const [usersSnap, teachersSnap, adminsSnap, usernamesSnap, leaderboardSnap] =
+        await Promise.all([
+          getDocs(collection(db, "users")),
+          getDocs(collection(db, "teacheraccounts")),
+          getDocs(collection(db, "adminaccounts")),
+          getDocs(collection(db, "usernames")),
+          getDocs(collection(db, "leaderboard")),
+        ]);
 
       const uidToUsername = {};
-      usernamesSnap.docs.forEach(d => {
+      usernamesSnap.docs.forEach((d) => {
         const data = d.data();
         if (data.uid) uidToUsername[data.uid] = d.id;
       });
 
       const uidToStats = {};
-      leaderboardSnap.docs.forEach(d => {
+      leaderboardSnap.docs.forEach((d) => {
         const data = d.data();
         const targetUid = data.uid || d.id;
         if (targetUid) {
           uidToStats[targetUid] = {
-            coins: data.Coins ?? 0,
-            displayLevel: data.DisplayLevel ?? null,
-            highestLevel: data.HighestLevel ?? 0,
-            highestDifficulty: data.HighestDifficulty ?? null,
-            highestDifficultyRank: data.HighestDifficultyRank ?? null,
-            progressRank: data.ProgressRank ?? null,
+            highestLevel: data.HighestLevel ?? data.highestLevel ?? 0,
           };
         }
       });
 
       const combinedUsers = [
-        ...usersSnap.docs.map(d => {
-          const stats = uidToStats[d.id] || null;
+        ...usersSnap.docs.map((d) => {
+          const data = d.data();
+          const uid = data.uid || d.id;
+          const stats = uidToStats[uid] || uidToStats[d.id] || null;
+          const username =
+            uidToUsername[uid] || uidToUsername[d.id] || data.username || "—";
           return {
             id: d.id,
+            uid,
             col: "users",
             role: "Student",
-            ...d.data(),
-            username: uidToUsername[d.id] || "—",
+            ...data,
+            username,
             highestLevel: stats?.highestLevel ?? 0,
-            stats,
           };
         }),
-        ...teachersSnap.docs.map(d => ({ id: d.id, col: "teacheraccounts", role: "Teacher", ...d.data() })),
-        ...adminsSnap.docs.map(d => ({ id: d.id, col: "adminaccounts", role: "Admin", ...d.data() })),
+        ...teachersSnap.docs.map((d) => ({
+          id: d.id,
+          uid: d.data().uid || d.id,
+          col: "teacheraccounts",
+          role: "Teacher",
+          ...d.data(),
+        })),
+        ...adminsSnap.docs.map((d) => ({
+          id: d.id,
+          uid: d.data().uid || d.id,
+          col: "adminaccounts",
+          role: "Admin",
+          ...d.data(),
+        })),
       ];
 
       const uniqueUsers = Array.from(
-        new Map(combinedUsers.filter(u => u.email || u.admin_email).map(item => [item.email || item.admin_email, item])).values()
+        new Map(
+          combinedUsers
+            .filter((u) => u.email || u.admin_email)
+            .map((item) => [
+              (item.email || item.admin_email).trim().toLowerCase(),
+              item,
+            ])
+        ).values()
       );
+
       setAllUsers(uniqueUsers);
     } catch (err) {
       console.error("Failed to fetch users:", err);
+      setErrorMsg("Failed to load users from Firestore.");
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  async function handleDelete(userId, userCol) {
-    if (!window.confirm(
-      "Remove this user from the database?\n\n" +
-      "IMPORTANT: You must also manually delete their account from " +
-      "Firebase Console → Authentication → Users to fully remove access."
-    )) return;
-    const target = allUsers.find(u => u.id === userId);
-    try {
-      await deleteDoc(doc(db, userCol, userId));
-      setAllUsers(prev => prev.filter(u => u.id !== userId));
-      logAction(actor, "remove_user",
-        `Removed ${target?.role || userCol} "${target?.username || target?.email || userId}" from ${userCol}`);
-    } catch (err) {
-      console.error(err);
-      alert("Could not remove this user. Check your Firestore permissions and try again.");
-    }
-  }
+  useEffect(() => {
+    fetchAllUsers();
+  }, [fetchAllUsers]);
 
-  async function handleToggleStatus(user) {
-    const currentStatus = (user.status || "active").toLowerCase();
-    const newStatus = currentStatus === "active" ? "inactive" : "active";
-    const key = `${user.col}/${user.id}`;
-    setBusyUserKey(key);
-    try {
-      await updateDoc(doc(db, user.col, user.id), { status: newStatus });
-      setAllUsers(prev => prev.map(u => u.col === user.col && u.id === user.id ? { ...u, status: newStatus } : u));
-      logAction(actor, newStatus === "inactive" ? "deactivate_user" : "activate_user",
-        `${newStatus === "inactive" ? "Deactivated" : "Activated"} ${user.role} "${user.username || user.email}"`);
-    } catch (err) {
-      console.error("Status update failed:", err);
-      alert("Could not update user status. Check your Firestore permissions and try again.");
-    } finally {
-      setBusyUserKey(null);
-    }
-  }
-
-  const filtered = allUsers.filter(u => {
+  const filtered = allUsers.filter((u) => {
     const matchesFilter = filter === "all" || u.role.toLowerCase() === filter;
-    const matchesSearch = (u.username || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (u.email || u.admin_email || "").toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (u.username || "").toLowerCase().includes(q) ||
+      (u.email || u.admin_email || "").toLowerCase().includes(q);
     return matchesFilter && matchesSearch;
   });
 
@@ -159,36 +141,26 @@ export default function Users() {
     return "yellow";
   }
 
-  const statItems = selectedStatsUser?.stats
-    ? [
-        { label: "Highest Level", value: selectedStatsUser.stats.highestLevel ?? "—" },
-        { label: "Display Level", value: selectedStatsUser.stats.displayLevel ?? "—" },
-        { label: "Coins", value: Number(selectedStatsUser.stats.coins ?? 0).toLocaleString() },
-        { label: "Highest Difficulty", value: formatDifficulty(selectedStatsUser.stats.highestDifficulty) },
-        {
-          label: "Difficulty Rank",
-          value: selectedStatsUser.stats.highestDifficultyRank != null ? `#${selectedStatsUser.stats.highestDifficultyRank}` : "—",
-        },
-        {
-          label: "Progress Rank",
-          value: selectedStatsUser.stats.progressRank != null ? `#${selectedStatsUser.stats.progressRank}` : "—",
-        },
-      ]
-    : [];
-
   return (
     <div className={styles.page}>
+      {errorMsg && <div className={styles.modalError}>{errorMsg}</div>}
+
       <div className={`${styles.filterRow} ${styles.usersFilterRow}`}>
         <div className={styles.filterButtons}>
-          {["all", "student", "teacher", "admin"].map(f => (
+          {["all", "student", "teacher", "admin"].map((f) => (
             <button
               key={f}
+              type="button"
               onClick={() => setFilter(f)}
-              className={`${styles.filterBtn} ${filter === f ? styles.filterBtnActive : ""}`}
+              className={`${styles.filterBtn} ${
+                filter === f ? styles.filterBtnActive : ""
+              }`}
             >
               {f.charAt(0).toUpperCase() + f.slice(1)}
               <span className={styles.filterCount}>
-                {f === "all" ? allUsers.length : allUsers.filter(u => u.role.toLowerCase() === f).length}
+                {f === "all"
+                  ? allUsers.length
+                  : allUsers.filter((u) => u.role.toLowerCase() === f).length}
               </span>
             </button>
           ))}
@@ -205,108 +177,48 @@ export default function Users() {
       </div>
 
       <Table
-        columns={["Username", "Email", "Role", "Highest Level", "Status", "Joined", "Actions"]}
+        columns={[
+          "Username",
+          "Email",
+          "Role",
+          "Highest Level",
+          "Status",
+          "Joined",
+        ]}
         loading={loading}
-        empty={filtered.length === 0}
+        empty={!loading && filtered.length === 0}
         emptyText="No users found."
       >
-        {filtered.map(u => (
-          <tr key={u.id}>
-            <td>{u.username || "—"}</td>
-            <td className={styles.muted}>{u.email || u.admin_email || "—"}</td>
-            <td>
-              <Badge color={roleBadgeColor(u.role)}>{u.role.charAt(0).toUpperCase() + u.role.slice(1)}</Badge>
-            </td>
-            <td>{u.highestLevel || "—"}</td>
-            <td>
-              <Badge color={u.status === "inactive" ? "red" : "green"}>
-                {u.status ? u.status.charAt(0).toUpperCase() + u.status.slice(1) : "Active"}
-              </Badge>
-            </td>
-            <td className={`${styles.muted} ${styles.joinedCell}`}>
-              {getJoinedDate(u)}
-            </td>
-            <td className={styles.actionsCell}>
-              <div className={styles.actions}>
-                {u.role === "Student" && (
-                  <button
-                    type="button"
-                    className={`${styles.rowBtn} ${styles.rowBtnStats}`}
-                    onClick={() => setSelectedStatsUser(u)}
-                  >
-                    Stats
-                  </button>
-                )}
-                {(u.status || "active").toLowerCase() === "inactive" ? (
-                  <button type="button" className={`${styles.rowBtn} ${styles.rowBtnActivate}`} disabled={busyUserKey === `${u.col}/${u.id}`} onClick={() => handleToggleStatus(u)}>
-                    {busyUserKey === `${u.col}/${u.id}` ? "Saving..." : "Activate"}
-                  </button>
-                ) : (
-                  <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDeactivate}`} disabled={busyUserKey === `${u.col}/${u.id}`} onClick={() => handleToggleStatus(u)}>
-                    {busyUserKey === `${u.col}/${u.id}` ? "Saving..." : "Deactivate"}
-                  </button>
-                )}
-                <button type="button" className={`${styles.rowBtn} ${styles.rowBtnDanger}`} onClick={() => handleDelete(u.id, u.col)}>
-                  Remove
-                </button>
-              </div>
-            </td>
-          </tr>
-        ))}
+        {filtered.map((u) => {
+          const rowKey = `${u.col}/${u.id}`;
+          const isInactive = (u.status || "active").toLowerCase() === "inactive";
+
+          return (
+            <tr key={rowKey}>
+              <td>{u.username || "—"}</td>
+              <td className={styles.muted}>
+                {u.email || u.admin_email || "—"}
+              </td>
+              <td>
+                <Badge color={roleBadgeColor(u.role)}>
+                  {u.role.charAt(0).toUpperCase() + u.role.slice(1)}
+                </Badge>
+              </td>
+              <td>{u.highestLevel || "—"}</td>
+              <td>
+                <Badge color={isInactive ? "red" : "green"}>
+                  {u.status
+                    ? u.status.charAt(0).toUpperCase() + u.status.slice(1)
+                    : "Active"}
+                </Badge>
+              </td>
+              <td className={`${styles.muted} ${styles.joinedCell}`}>
+                {getJoinedDate(u)}
+              </td>
+            </tr>
+          );
+        })}
       </Table>
-
-      {selectedStatsUser && (
-        <div className={styles.modalBackdrop} onClick={() => setSelectedStatsUser(null)}>
-          <div
-            className={styles.modalCard}
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.modalHeader}>
-              <div>
-                <h3 className={styles.modalTitle}>
-                  {selectedStatsUser.username !== "—" ? selectedStatsUser.username : "Student Stats"}
-                </h3>
-                <p className={styles.modalSubtitle}>{selectedStatsUser.email || "—"}</p>
-              </div>
-              <button
-                type="button"
-                className={styles.modalCloseBtn}
-                onClick={() => setSelectedStatsUser(null)}
-                aria-label="Close stats modal"
-              >
-                ×
-              </button>
-            </div>
-
-            {selectedStatsUser.stats ? (
-              <div className={styles.playerStatsGrid}>
-                {statItems.map((item) => (
-                  <div key={item.label} className={styles.playerStatItem}>
-                    <div className={styles.playerStatLabel}>{item.label}</div>
-                    <div className={styles.playerStatValue}>{item.value}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.emptyStatsBox}>
-                No leaderboard stats recorded for this student yet.
-              </div>
-            )}
-
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.rowBtn}
-                onClick={() => setSelectedStatsUser(null)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
