@@ -7,36 +7,42 @@ import { db, firebaseConfigured } from "../../firebase/firebase";
 import styles from "./LoginPage.module.css";
 
 const AdminLogin = () => {
-  const [email, setEmail]               = useState(""); 
-  const [password, setPassword]         = useState(""); 
-  const [showPassword, setShowPassword] = useState(false); 
-  const [loading, setLoading]           = useState(false);
-  const [error, setError]               = useState("");
-  const [attempts, setAttempts]         = useState(0);
-  const isLocked                        = attempts >= 5;
-  const { userLoggedIn, userRole }      = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [attempts, setAttempts] = useState(0);
+  const isLocked = attempts >= 5;
+  const { userLoggedIn, userRole } = useAuth();
 
   const navigate = useNavigate();
 
   useEffect(() => {
-  if (userLoggedIn && userRole) {  
-    navigate("/home");
+    if (userLoggedIn && userRole) {
+      navigate("/home");
     }
-  }, [userLoggedIn, userRole]);
+  }, [userLoggedIn, userRole, navigate]);
 
   useEffect(() => {
     if (attempts >= 5) {
       const timer = setTimeout(() => {
         setAttempts(0);
         setError("");
-      }, 30000); // 30 seconds
+      }, 30000);
       return () => clearTimeout(timer);
     }
   }, [attempts]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
     setError("");
-    if (!email || !password) { setError("Please fill all fields."); return; }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Please fill all fields.");
+      return;
+    }
 
     if (!firebaseConfigured || !db) {
       setError(
@@ -48,12 +54,15 @@ const AdminLogin = () => {
     setLoading(true);
 
     try {
-      const userCredential = await doSignInWithEmailAndPassword(email, password);
+      const userCredential = await doSignInWithEmailAndPassword(
+        trimmedEmail,
+        password
+      );
       const user = userCredential.user;
 
       const adminSnap = await getDoc(doc(db, "adminaccounts", user.uid));
       if (adminSnap.exists()) {
-        if (adminSnap.data().status === "inactive") {
+        if ((adminSnap.data().status || "active").toLowerCase() === "inactive") {
           await doSignOut();
           setError("This account has been deactivated.");
           setLoading(false);
@@ -65,7 +74,9 @@ const AdminLogin = () => {
 
       const teacherSnap = await getDoc(doc(db, "teacheraccounts", user.uid));
       if (teacherSnap.exists()) {
-        if (teacherSnap.data().status === "inactive") {
+        if (
+          (teacherSnap.data().status || "active").toLowerCase() === "inactive"
+        ) {
           await doSignOut();
           setError("This account has been deactivated. Contact an admin.");
           setLoading(false);
@@ -78,16 +89,25 @@ const AdminLogin = () => {
       await doSignOut();
       setError("Access denied. This account does not have portal access.");
       setLoading(false);
-
     } catch (err) {
-      const newAttempts = attempts + 1;
-      setAttempts(newAttempts);
-      if (newAttempts >= 5) {
-        setError("Too many failed attempts. Please wait 30 seconds.");
-        setLoading(false);
-        return;
+      console.error("Login error:", err);
+
+      if (err?.code?.startsWith("auth/")) {
+        const newAttempts = attempts + 1;
+        setAttempts(newAttempts);
+        if (newAttempts >= 5) {
+          setError("Too many failed attempts. Please wait 30 seconds.");
+          setLoading(false);
+          return;
+        }
+        setError(getErrorMessage(err.code));
+      } else {
+        setError(
+          err?.code === "permission-denied"
+            ? "Permission denied reading account role in Firestore."
+            : "Login failed. Please try again."
+        );
       }
-      setError(getErrorMessage(err.code));
       setLoading(false);
     }
   };
@@ -107,10 +127,9 @@ const AdminLogin = () => {
 
   return (
     <div className={styles.container}>
-      {/* Top Brand Bar */}
       <div className={styles.topBar}>
         <div className={styles.brand}>
-          <span className={styles.brandTitle}>CalKulit</span> 
+          <span className={styles.brandTitle}>CalKulit</span>
         </div>
       </div>
 
@@ -123,8 +142,7 @@ const AdminLogin = () => {
             <h1 className={styles.title}>ADMIN PORTAL</h1>
           </div>
 
-          <div className={styles.form}>
-            {/* EMAIL FIELD */}
+          <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <div className={styles.fieldGroup}>
               <div className={styles.inputWrap}>
                 <input
@@ -138,7 +156,6 @@ const AdminLogin = () => {
               </div>
             </div>
 
-            {/* PASSWORD FIELD */}
             <div className={styles.fieldGroup}>
               <div className={styles.inputWrap}>
                 <input
@@ -150,17 +167,48 @@ const AdminLogin = () => {
                   autoComplete="current-password"
                 />
                 <button
-                  onClick={() => setShowPassword(!showPassword)}
-                  className={styles.eyeBtn}
-                  aria-label="Toggle password visibility"
                   type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className={styles.eyeBtn}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                 >
-                  <i className={`ti ${showPassword ? "ti-eye-off" : "ti-eye"}`} />
+                  {showPassword ? (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>
 
-            {/* ERROR BOX */}
             {error && (
               <div className={styles.errorBox}>
                 <i className="ti ti-alert-circle" aria-hidden="true" />
@@ -168,12 +216,12 @@ const AdminLogin = () => {
               </div>
             )}
 
-            {/* SUBMIT BUTTON */}
             <button
-              onClick={handleSubmit}
+              type="submit"
               disabled={loading || isLocked}
-              className={`${styles.submitBtn} ${loading ? styles.submitBtnLoading : ""}`}
-              type="button"
+              className={`${styles.submitBtn} ${
+                loading ? styles.submitBtnLoading : ""
+              }`}
             >
               {loading ? (
                 <span className={styles.spinner} />
@@ -181,7 +229,7 @@ const AdminLogin = () => {
                 "Login to Dashboard"
               )}
             </button>
-          </div>
+          </form>
         </div>
       </div>
     </div>
