@@ -1226,3 +1226,230 @@
     animation-duration: .01ms !important;
   }
 }
+.statsContainer {
+  padding: 1.5rem;
+}
+
+.statsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.statsTitle {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.statsSubtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.statsControls {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.statsSearch,
+.statsSelect {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.statsTableWrapper {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.statsTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.statsTable th,
+.statsTable td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rankCell {
+  font-weight: 700;
+}
+
+.diffBadge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.diffHard {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.diffMedium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.diffEasy {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.detailsBtn {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.detailsBtn:hover {
+  background: #1d4ed8;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.75rem;
+}
+
+.modalRank {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.modalTitle {
+  margin: 0.15rem 0 0;
+  font-size: 1.3rem;
+}
+
+.modalCloseBtn {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #475569;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.summaryBox {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.summaryBox span {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.detailSections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.detailBlock h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.detailPre {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  overflow-x: auto;
+  max-height: 220px;
+}
+
+.statsStatus,
+.statsError,
+.statsEmpty {
+  padding: 1.5rem;
+  text-align: center;
+}
+.statsDetailModalCard {
+  max-width: 680px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.statsDetailBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.statsDetailGroupTitle {
+  color: #514034;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.statsDetailText {
+  color: #28251f;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
